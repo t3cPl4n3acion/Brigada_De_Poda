@@ -1,0 +1,55 @@
+<section class="step-content">
+  <h2 class="step-title">Selecciona el canal</h2>
+  <p class="step-subtitle">Elige por donde quieres recibir tu codigo de verificacion</p>
+
+  <form [formGroup]="formulario" (ngSubmit)="enviarInfo()" class="options-form">
+    @if (correoPersonal) {
+      <label class="option-card" [class.selected]="formulario.value.opcionSeleccionada === 'email'">
+        <input type="radio" formControlName="opcionSeleccionada" value="email" hidden>
+        <div class="option-icon"><i class="bi bi-envelope"></i></div>
+        <div class="option-body">
+          <span class="option-title">Correo personal</span>
+          <span class="option-value">{{ correoPersonal }}</span>
+        </div>
+        <div class="option-radio"></div>
+      </label>
+    }
+
+    @if (correoOrganizacional) {
+      <label class="option-card" [class.selected]="formulario.value.opcionSeleccionada === 'emailCorporativo'">
+        <input type="radio" formControlName="opcionSeleccionada" value="emailCorporativo" hidden>
+        <div class="option-icon"><i class="bi bi-building"></i></div>
+        <div class="option-body">
+          <span class="option-title">Correo corporativo</span>
+          <span class="option-value">{{ correoOrganizacional }}</span>
+        </div>
+        <div class="option-radio"></div>
+      </label>
+    }
+
+    @if (numeroCelular) {
+      <label class="option-card" [class.selected]="formulario.value.opcionSeleccionada === 'celular'">
+        <input type="radio" formControlName="opcionSeleccionada" value="celular" hidden>
+        <div class="option-icon"><i class="bi bi-phone"></i></div>
+        <div class="option-body">
+          <span class="option-title">Mensaje de texto</span>
+          <span class="option-value">{{ numeroCelular }}</span>
+        </div>
+        <div class="option-radio"></div>
+      </label>
+    }
+
+    <div class="actions">
+      <button type="button" class="btn-back" (click)="cerrarModal()">
+        <i class="bi bi-arrow-left"></i> Atras
+      </button>
+      <button type="submit" class="btn-continue" [disabled]="cargando">
+        @if (cargando) {
+          <span class="spinner"></span> Enviando...
+        } @else {
+          Enviar codigo
+        }
+      </button>
+    </div>
+  </form>
+</section>

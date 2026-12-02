@@ -1,0 +1,77 @@
+name: CI-CD Angular IIS Deployment
+
+on:
+  push:
+    branches: [ "main" ]
+
+env:
+  PROJECT_NAME: ${{ github.event.repository.name }}
+  S3_BUCKET: pdn-artifacts-super
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Angular
+        run: |
+          npm run build -- --configuration production
+          ls -R dist
+
+      - name: Zip build
+        run: |
+          cd dist/${PROJECT_NAME}/browser
+          zip -r ../../../${PROJECT_NAME}.zip .
+
+          cd ../../..
+          ls -la ${PROJECT_NAME}.zip
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Upload artifact to S3
+        run: |
+          test -f ${PROJECT_NAME}.zip
+          aws s3 cp ${PROJECT_NAME}.zip s3://${S3_BUCKET}/${PROJECT_NAME}/${PROJECT_NAME}.zip
+
+      - name: Deploy on Windows via SSM
+        run: |
+          aws ssm send-command \
+            --instance-ids "${{ secrets.EC2_INSTANCE_ID_WINDOWS }}" \
+            --document-name "AWS-RunPowerShellScript" \
+            --comment "Deploy Angular ${PROJECT_NAME}" \
+            --parameters "commands=[
+              \"if (!(Test-Path 'C:\\temp')) { New-Item -ItemType Directory -Path 'C:\\temp' }\",
+
+              \"iisreset /stop\",
+              \"Start-Sleep -Seconds 5\",
+
+              \"aws s3 cp s3://${S3_BUCKET}/${PROJECT_NAME}/${PROJECT_NAME}.zip C:\\temp\\${PROJECT_NAME}.zip\",
+
+              \"Remove-Item -Recurse -Force 'C:\\inetpub\\wwwroot\\${PROJECT_NAME}\\*'\",
+
+              \"Expand-Archive -Force C:\\temp\\${PROJECT_NAME}.zip C:\\inetpub\\wwwroot\\${PROJECT_NAME}\",
+
+              \"iisreset /start\",
+
+              \"Remove-Item C:\\temp\\${PROJECT_NAME}.zip\",
+
+              \"dir C:\\inetpub\\wwwroot\\${PROJECT_NAME}\"
+            ]" \
+            --region "${{ secrets.AWS_REGION }}" \
+            --output text
