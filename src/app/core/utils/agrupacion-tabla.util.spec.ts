@@ -71,6 +71,21 @@ describe('agruparFilas', () => {
     expect(decididos.find(g => g.clave === '')?.etiqueta).toBe('Sin camino decidido');
   });
 
+  it('agrupa por responsable', () => {
+    const filas = [
+      propuesta({ idPropuesta: 1, responsable: 'Ana María López Hernández' }),
+      propuesta({ idPropuesta: 2, responsable: 'Ana María López Hernández' }),
+      propuesta({ idPropuesta: 3, responsable: 'Luis Ernesto Cárdenas Betancur' }),
+      propuesta({ idPropuesta: 4, responsable: null })
+    ];
+
+    const grupos = agruparFilas(filas, 'responsable');
+
+    expect(grupos.length).toBe(3);
+    expect(grupos.find(g => g.clave === 'Ana María López Hernández')?.filas.length).toBe(2);
+    expect(grupos.find(g => g.clave === '')?.etiqueta).toBe('Sin responsable');
+  });
+
   it('conserva el orden de la tabla dentro de cada grupo', () => {
     const filas = [
       propuesta({ idPropuesta: 1, estadoPropuesta: 'nueva' }),
